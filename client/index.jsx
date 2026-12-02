@@ -1,12 +1,12 @@
 /**
  * dsh-debug-log 客户端入口：
- * - 会话头「反馈问题」按钮（提交 issue / 存本地）
- * - 会话内「调试工作台」（报告 / 配置 / 历史）
- * - 设置页「调试日志与反馈」卡片
+ * - 会话头「反馈问题」按钮
+ * - 会话内「调试工作台」（conversation.view）
+ * - 插件页配置（plugins.row.config，key = <包名>#<patch 行 id>）
  * 三块互相独立注册，任何一块失败都不影响其它功能。
  */
 import { apply as applyIssue, IssueButton } from "./issue-form.jsx";
-import { DebugConfigCard } from "./debug-config.jsx";
+import { DebugConfigEntry } from "./config-entry.jsx";
 import { DebugWorkbench } from "./workbench.jsx";
 
 export const inject = ["slots"];
@@ -23,18 +23,22 @@ export function apply(ctx) {
       name: "conversation.view",
       id: "dsh-debug-log/workbench",
       order: 40,
-      label: "调试工作台",
+      label: () => "调试工作台",
       inject: (sessionId) => ({ sessionId }),
-    }, DebugWorkbench)));
+    }, DebugWorkbench)), "debug-log: workbench view");
   });
 
-  safe("设置卡片", () => {
+  safe("插件页配置", () => {
+    // 行级配置：插件页上该行的「配置」入口（key = <包名>#<patch 行 id>）
+    ctx.effect(() => ctx.slots.inject("plugins.row.config", () => ctx.slots.register({
+      name: "plugins.row.config",
+      key: "@cmjt/dsh-debug-log#debug-log",
+    }, DebugConfigEntry)), "debug-log: row config");
+    // bundle 级配置：插件详情页正文里的区块（key = 包名）
     ctx.effect(() => ctx.slots.inject("plugins.bundle.config", () => ctx.slots.register({
       name: "plugins.bundle.config",
-      id: "dsh-debug-log/config",
-      order: 60,
-      label: "调试日志与反馈",
-    }, () => <ul style={{ listStyle: "none", padding: 0, margin: 0 }}><DebugConfigCard /></ul>)));
+      key: "@cmjt/dsh-debug-log",
+    }, DebugConfigEntry)), "debug-log: bundle config");
   });
 }
 

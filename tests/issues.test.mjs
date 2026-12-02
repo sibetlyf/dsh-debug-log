@@ -167,7 +167,7 @@ test("流程问题：上传附件并建 issue，正文含用户、版本、描�
   assert.equal(issueCall.body.security_hole, "false");
   assert.match(issueCall.body.title, /^\[流程问题\]/);
   assert.match(issueCall.body.body, /提出人\*\*：liyafeng/);
-  assert.match(issueCall.body.body, /版本\*\*：dsh-debug-log@/);
+  assert.match(issueCall.body.body, /版本\*\*：@cmjt\/dsh-debug-log@/);
   assert.match(issueCall.body.body, /导出后第 3 页标题被裁掉/);
   assert.deepEqual(issueCall.body.labels, ["flow"]);
   assert.match(issueCall.body.body, /调用链：\[tool-chain\.md\]\(https:\/\/gitee\.com\/o\/r\/blob\/master\//);
