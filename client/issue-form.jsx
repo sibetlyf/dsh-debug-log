@@ -4,7 +4,7 @@
  * 日志、调用链、会话 ZIP 由宿主自动带，不再在界面上让用户选。
  */
 import { useEffect, useState } from "react";
-import { submitIssue } from "./transport.mjs";
+import { exportNativeLog, submitIssue } from "./transport.mjs";
 import { ConsentDialog, grantConsent, hasConsent, PURPOSE } from "./consent.jsx";
 
 const KINDS = [
@@ -87,11 +87,14 @@ function IssueForm({ sessionId, onClose }) {
     setBusy(true);
     setError("");
     try {
+      // 先在本机用和「下载 session 日志」相同的接口取原生 ZIP，附给宿主；失败就让宿主自己兜底。
+      const native = await exportNativeLog(sessionId).catch(() => null);
       const data = await submitIssue({
         sessionId,
         description: description.trim(),
         kind,
         screenshots: images.map((item) => item.dataUrl),
+        ...(native ? { nativeSessionLog: native } : {}),
       });
       setDone(data);
     } catch (e) {
