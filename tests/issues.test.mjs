@@ -118,7 +118,7 @@ test("标签不被接受时去掉 labels 重试", async () => {
   assert.equal(result.issue.number, 9);
   const issueCalls = calls.filter((c) => c.url.endsWith("/issues"));
   assert.equal(issueCalls.length, 2);
-  assert.deepEqual(issueCalls[0].body.labels, ["flow"]);
+  assert.deepEqual(issueCalls[0].body.labels, ["流程问题"]);
   assert.equal(issueCalls[1].body.labels, undefined, "重试时不再带 labels");
 });
 
@@ -169,7 +169,7 @@ test("流程问题：上传附件并建 issue，正文含用户、版本、描�
   assert.match(issueCall.body.body, /提出人\*\*：liyafeng/);
   assert.match(issueCall.body.body, /版本\*\*：@cmjt\/dsh-debug-log@/);
   assert.match(issueCall.body.body, /导出后第 3 页标题被裁掉/);
-  assert.deepEqual(issueCall.body.labels, ["flow"]);
+  assert.deepEqual(issueCall.body.labels, ["流程问题"]);
   assert.match(issueCall.body.body, /调用链：\[tool-chain\.md\]\(https:\/\/gitee\.com\/o\/r\/blob\/master\//);
   assert.match(issueCall.body.body, /次调用 · 成功 \d+ · 失败 \d+ · \d+ 个工具/);
 
@@ -207,7 +207,7 @@ test("UI 问题：截图内联到 issue 正文", async () => {
   assert.match(issueCall.body.body, /DSH 页面截图（自动）/);
   assert.match(issueCall.body.body, /截图（手动补充）/);
   assert.match(issueCall.body.body, /!\[截图（手动补充）\]\(https:\/\/gitee\.com\/o\/r\/raw\/master\//);
-  assert.deepEqual(issueCall.body.labels, ["ui"]);
+  assert.deepEqual(issueCall.body.labels, ["UI 问题"]);
   const uploads = fetchImpl.calls.filter((c) => c.method === "POST" && c.url.includes("/contents/"));
   const shot = uploads.find((c) => c.url.endsWith("screenshot.png"));
   assert.ok(shot, "手动截图被上传");
