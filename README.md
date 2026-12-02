@@ -18,8 +18,8 @@ dsh plugin --profile web add @cmjt/dsh-debug-log
 或本地 tgz：
 
 ```bash
-npm pack            # 产出 cmjt-dsh-debug-log-0.1.0.tgz
-dsh plugin add ./cmjt-dsh-debug-log-0.1.0.tgz
+npm pack            # 产出 cmjt-dsh-debug-log-0.1.1.tgz
+dsh plugin add ./cmjt-dsh-debug-log-0.1.1.tgz
 ```
 
 安装后 `dsh web` 重启一次，会话头出现「反馈问题」，会话视图多一个「调试工作台」，设置页出现「调试日志与反馈」。

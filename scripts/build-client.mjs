@@ -1,7 +1,8 @@
-import { writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 
+const pkg = JSON.parse(await readFile(fileURLToPath(new URL("../package.json", import.meta.url)), "utf8"));
 const entry = fileURLToPath(new URL("../client/index.jsx", import.meta.url));
 const output = fileURLToPath(new URL("../lib/client.cjs", import.meta.url));
 const result = await build({
@@ -22,7 +23,7 @@ const result = await build({
 const code = result.outputFiles[0].text.replace(/\\r\\n/gu, "\\n");
 
 await writeFile(output, `window.__ModuleLoader__.load({
-  id: "dsh-debug-log",
+  id: ${JSON.stringify(pkg.name)},
   factory: (require) => {
     var module = { exports: {} };
     var exports = module.exports;

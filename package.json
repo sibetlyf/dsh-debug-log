@@ -1,6 +1,6 @@
 {
   "name": "@cmjt/dsh-debug-log",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "DeepSeek Harness 会话调试日志与问题反馈插件：一键把会话、调用链、截图打成 issue 推到 Git 仓库，并提供独立工作台用于配置、报告与 debug 摘要。",
   "type": "module",
   "main": "./lib/index.mjs",
@@ -29,10 +29,23 @@
     },
     "client": {
       "platform": "web",
+      "immediately": true,
       "inject": [
-        "@deepseek-ai/dsh-client-connection",
-        "@deepseek-ai/dsh-client-ui-renderer",
-        "@deepseek-ai/dsh-client-ui-settings"
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-ui-plugin-manager",
+        "@deepseek-ai/dsh-client-ui-tool",
+        "@deepseek-ai/dsh-client-ui-chat",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-api-remotes",
+        "@deepseek-ai/dsh-client-ui-session",
+        "@deepseek-ai/dsh-client-ui-sidebar-right"
+      ],
+      "external": [
+        "react",
+        "react/jsx-runtime",
+        "@deepseek-ai/dsh-client-ui-primitives",
+        "@deepseek-ai/dsh-client-store"
       ]
     }
   },
