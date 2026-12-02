@@ -9,7 +9,13 @@ import { ConsentDialog, grantConsent, hasConsent, PURPOSE } from "./consent.jsx"
 
 const KINDS = [
   { id: "flow", label: "流程问题" },
+  { id: "task", label: "任务结果" },
+  { id: "follow", label: "指令理解与遵循" },
   { id: "ui", label: "UI 问题" },
+  { id: "perf", label: "稳定性和速度" },
+  { id: "cost", label: "资源使用与费用" },
+  { id: "security", label: "安全隐私与权限" },
+  { id: "other", label: "其他" },
 ];
 const MAX_IMAGES = 4;
 

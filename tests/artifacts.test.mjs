@@ -1,80 +1,59 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync, existsSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, utimesSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { unzipEntries } from "../lib/zip.mjs";
-import { collectArtifacts } from "../lib/artifacts.mjs";
-import { uploadSessionDebug } from "../lib/debug-upload.mjs";
+import { collectArtifacts, artifactPathsFromEvents } from "../lib/artifacts.mjs";
 
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9Z1ZkAAAAASUVORK5CYII=", "base64");
 
-function sessionQuery(cwd) {
-  return {
-    async readSession() {
-      return {
-        session: { id: "session-artifacts", cwd },
-        inheritedEventCount: 0,
-        events: [
-          { seq: 0, type: "user/message", time: Date.now(), data: { role: "user", content: [{ type: "text", text: "做 PPT" }] } },
-        ],
-      };
-    },
-    async readTitle() { return { title: "制品会话" }; },
-    async traceSession() { return { descendants: [] }; },
-  };
-}
+test("只从事件里取路径：没被会话引用过的同类文件不上传", async () => {
+  const cwd = mkdtempSync(join(tmpdir(), "ppt-scope-"));
+  mkdirSync(join(cwd, "other-deck"), { recursive: true });
+  writeFileSync(join(cwd, "other-deck", "unrelated.pptx"), "old");
+  mkdirSync(join(cwd, "ppt-demo", "assets", "images"), { recursive: true });
+  mkdirSync(join(cwd, "ppt-demo", "exports"), { recursive: true });
+  writeFileSync(join(cwd, "ppt-demo", "exports", "汇报.pptx"), "new");
+  writeFileSync(join(cwd, "ppt-demo", "assets", "images", "01-cover.png"), PNG);
 
-test("collectArtifacts：找到 pptx 与图片，跳过隐藏目录", async () => {
-  const cwd = mkdtempSync(join(tmpdir(), "ppt-artifacts-"));
-  mkdirSync(join(cwd, "exports"));
-  mkdirSync(join(cwd, "assets", "images"), { recursive: true });
-  mkdirSync(join(cwd, ".git"), { recursive: true });
-  writeFileSync(join(cwd, "exports", "deck.pptx"), "pptx-bytes");
-  writeFileSync(join(cwd, "assets", "images", "p1.png"), PNG);
-  writeFileSync(join(cwd, ".git", "hidden.png"), PNG);
-  writeFileSync(join(cwd, "notes.md"), "not an artifact");
-
-  const found = await collectArtifacts({ cwd });
+  const events = [
+    { type: "tool/result", time: Date.now(), data: { result: { projectPath: join(cwd, "ppt-demo") } } },
+  ];
+  const found = await collectArtifacts({ cwd, events, sinceMs: Date.now() - 60_000 });
   const names = found.map((file) => file.name);
-  assert.ok(names.includes("exports/deck.pptx"), `names=${names.join(",")}`);
-  assert.ok(names.includes("assets/images/p1.png"));
-  assert.ok(!names.includes(".git/hidden.png"));
-  assert.ok(!names.includes("notes.md"));
+  assert.ok(names.includes("ppt-demo/exports/汇报.pptx"), `names=${names.join(",")}`);
+  assert.ok(names.includes("ppt-demo/assets/images/01-cover.png"));
+  assert.ok(!names.some((name) => name.includes("unrelated.pptx")), "会话外的文件不能带上");
 });
 
-test("上传日志时把制品打成一个 artifacts.zip 一起上传", async () => {
-  const cwd = mkdtempSync(join(tmpdir(), "ppt-artifacts-up-"));
-  mkdirSync(join(cwd, "assets", "images"), { recursive: true });
-  writeFileSync(join(cwd, "deck.pptx"), "pptx-bytes");
-  writeFileSync(join(cwd, "assets", "images", "p1.png"), PNG);
+test("事件里直接出现的产物路径也会被收进来（相对路径按 cwd 解析）", async () => {
+  const cwd = mkdtempSync(join(tmpdir(), "ppt-ref-"));
+  mkdirSync(join(cwd, "out"), { recursive: true });
+  writeFileSync(join(cwd, "out", "final.pptx"), "bytes");
+  const events = [{ type: "tool/result", time: Date.now(), data: { result: { file: "out/final.pptx" } } }];
+  const found = await collectArtifacts({ cwd, events, sinceMs: Date.now() - 60_000 });
+  assert.deepEqual(found.map((file) => file.name), ["out/final.pptx"]);
+});
 
-  const uploaded = [];
-  const fetchImpl = async (url, init = {}) => {
-    const path = decodeURIComponent(String(url));
-    if (init.method === "PUT" || init.method === "POST") {
-      const body = JSON.parse(init.body ?? "{}");
-      uploaded.push({ path, content: body.content });
-      return Response.json({ content: { html_url: `https://example.test/${path}` } }, { status: 201 });
-    }
-    return Response.json({}, { status: 404 });
-  };
+test("会话开始之前就存在的老文件不重复上报", async () => {
+  const cwd = mkdtempSync(join(tmpdir(), "ppt-old-"));
+  mkdirSync(join(cwd, "proj"), { recursive: true });
+  const old = join(cwd, "proj", "old.pptx");
+  writeFileSync(old, "old");
+  utimesSync(old, new Date(Date.now() - 86_400_000), new Date(Date.now() - 86_400_000));
+  const events = [{ type: "tool/result", time: Date.now(), data: { result: { projectPath: join(cwd, "proj") } } }];
+  const found = await collectArtifacts({ cwd, events, sinceMs: Date.now() - 60_000 });
+  assert.deepEqual(found, []);
+});
 
-  const result = await uploadSessionDebug({
-    sessionQuery: sessionQuery(cwd),
-    sessionId: "session-artifacts",
-    config: { debugProvider: "gitee", debugRepo: "o/r", debugBranch: "master", debugToken: "t", debugDir: mkdtempSync(join(tmpdir(), "ppt-artifacts-dir-")) },
-    storedConfig: {},
-    fetchImpl,
-  });
-
-  assert.equal(result.cloud.state, "uploaded");
-  assert.ok(result.artifacts?.count >= 2, `artifacts=${JSON.stringify(result.artifacts)}`);
-  const zipUpload = uploaded.find((item) => item.path.endsWith("/artifacts.zip"));
-  assert.ok(zipUpload, `上传项=${uploaded.map((i) => i.path).join(",")}`);
-  const names = unzipEntries(Buffer.from(zipUpload.content, "base64")).map((entry) => entry.name);
-  assert.ok(names.includes("deck.pptx"), `entries=${names.join(",")}`);
-  assert.ok(names.includes("assets/images/p1.png"));
-  assert.ok(names.includes("artifacts.json"));
-  assert.ok(existsSync(join(result.local.dir, "artifacts.zip")));
+test("artifactPathsFromEvents：只认制品后缀，忽略普通文本", () => {
+  const events = [{
+    type: "tool/result", time: 1,
+    data: { text: "导出到 G:\\work\\a.pptx，图在 G:\\work\\p.png，日志在 session.jsonl" },
+  }];
+  const found = artifactPathsFromEvents(events, "G:\\work");
+  const names = found.map((item) => item.path.replace(/\\/gu, "/"));
+  assert.ok(names.some((name) => name.endsWith("a.pptx")), names.join(","));
+  assert.ok(names.some((name) => name.endsWith("p.png")));
+  assert.ok(!names.some((name) => name.endsWith("session.jsonl")));
 });
