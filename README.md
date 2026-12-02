@@ -9,9 +9,17 @@ DeepSeek Harness 的**会话调试日志与问题反馈**插件，独立于任�
 
 ## 安装
 
+从私有镜像源安装（推荐）：
+
 ```bash
-npm pack            # 产出 dsh-debug-log-0.1.0.tgz
-dsh plugin add ./dsh-debug-log-0.1.0.tgz
+dsh plugin --profile web add @cmjt/dsh-debug-log
+```
+
+或本地 tgz：
+
+```bash
+npm pack            # 产出 cmjt-dsh-debug-log-0.1.0.tgz
+dsh plugin add ./cmjt-dsh-debug-log-0.1.0.tgz
 ```
 
 安装后 `dsh web` 重启一次，会话头出现「反馈问题」，会话视图多一个「调试工作台」，设置页出现「调试日志与反馈」。

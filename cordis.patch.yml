@@ -6,7 +6,7 @@
 # 用户在工作台/设置卡片里改的值存本机 $DSH_HOME/debug-log/config.json，优先级更高。
 - insert:
     - id: debug-log
-      name: dsh-debug-log
+      name: "@cmjt/dsh-debug-log"
       config:
         # gitee | github | none（none = 只存本地）
         debugProvider: none
