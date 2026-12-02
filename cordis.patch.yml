@@ -1,0 +1,6 @@
+# dsh-debug-log bundle patch layer。
+# 装载后自动挂上「反馈问题」按钮、设置卡片与「调试工作台」；所有 config 都有默认值，
+# 不配置也能运行（缺项只提示，不上传）。
+- insert:
+    - id: debug-log
+      name: dsh-debug-log
