@@ -63,10 +63,9 @@ export function DebugConfigCard() {
   const [form, setForm] = useState(EMPTY);
   const [hasToken, setHasToken] = useState(false);
   const [tokenSource, setTokenSource] = useState("none");
-  const [credentialsAvailable, setCredentialsAvailable] = useState(false);
   const [token, setToken] = useState("");
   const [warnings, setWarnings] = useState([]);
-  const [fromCredentials, setFromCredentials] = useState([]);
+  const [fromPatch, setFromPatch] = useState([]);
   const [msg, setMsg] = useState("");
   const [okMsg, setOkMsg] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -88,9 +87,8 @@ export function DebugConfigCard() {
         });
         setHasToken(Boolean(data.hasToken));
         setTokenSource(data.tokenSource || "none");
-        setCredentialsAvailable(Boolean(data.credentialsAvailable));
         setWarnings(Array.isArray(data.warnings) ? data.warnings : []);
-        setFromCredentials(Array.isArray(data.effectiveFromCredentials) ? data.effectiveFromCredentials : []);
+        setFromPatch(Array.isArray(data.fromPatch) ? data.fromPatch : []);
       })
       .catch((error) => { if (live) { setMsg(String(error?.message ?? error)); setOkMsg(false); } });
     return () => { live = false; };
@@ -116,12 +114,10 @@ export function DebugConfigCard() {
       const data = await call("POST", payload);
       setHasToken(Boolean(data?.hasToken));
       setTokenSource(data?.tokenSource || "none");
-      setCredentialsAvailable(Boolean(data?.credentialsAvailable));
       setWarnings(Array.isArray(data?.warnings) ? data.warnings : []);
-      setFromCredentials(Array.isArray(data?.effectiveFromCredentials) ? data.effectiveFromCredentials : []);
+      setFromPatch(Array.isArray(data?.fromPatch) ? data.fromPatch : []);
       setToken("");
-      const savedTo = data?.tokenSavedTo === "credentials" ? "，令牌已存入 DSH 凭据域"
-        : data?.tokenSavedTo === "config" ? "，令牌暂存本地文件（凭据服务不可用）" : "";
+      const savedTo = data?.tokenSavedTo === "config" ? "，令牌已保存到本机 config" : "";
       setMsg(form.provider === "none" ? `已保存：只存本地${savedTo}` : `已保存：${data.repo}@${data.branch}${savedTo}`);
       setOkMsg(true);
     } catch (error) {
@@ -163,15 +159,13 @@ export function DebugConfigCard() {
         <input style={S.control} type="password" value={token} onChange={(event) => setToken(event.target.value)}
           placeholder={hasToken ? "已配置（留空不改）" : "仓库写权限 token"} />
         <p style={S.hint}>
-          {tokenSource === "credentials"
-            ? "已存入 DSH 凭据域（ref：DSH_DEBUG_LOG_TOKEN），config.json 里不再保存明文。"
+          {tokenSource === "patch"
+            ? "当前来自 dsh 的 cordis.patch.yml（本插件那一行的 debugToken）；在这里填一次会覆盖它。"
             : tokenSource === "env"
-              ? "当前由环境变量 DSH_DEBUG_LOG_TOKEN 提供；在这里填一次可改存到 DSH 凭据域。"
-              : tokenSource === "config"
-                ? "⚠ 目前仍是旧方式：明文存在本机 config.json。重新填一次并保存即可迁到 DSH 凭据域。"
-                : credentialsAvailable
-                  ? "保存后会写入 DSH 凭据域（ref：DSH_DEBUG_LOG_TOKEN），不回显、不写进 config.json。"
-                  : "当前宿主的凭据服务不可用，只能暂存本机 config.json（0600）。"}
+              ? "当前由环境变量 DSH_DEBUG_LOG_TOKEN 提供；在这里填一次会覆盖它。"
+              : tokenSource === "file"
+                ? "已保存在本机 config.json（0600），接口不回显明文。"
+                : "还没配置令牌；保存后写入本机 config.json（0600），不会进 DSH 凭据域。"}
         </p>
       </div>
     </>}
@@ -209,12 +203,12 @@ export function DebugConfigCard() {
         {warnings.map((warning) => <li key={warning}>{warning}</li>)}
       </ul>
       <p style={{ margin: "4px 0 0", opacity: 0.8 }}>
-        也可以由分发者预置在 DSH 凭据域：DSH_DEBUG_LOG_PROVIDER / REPO / BRANCH / PREFIX / GIT_TOKEN / USER / AI。
+        分发默认值写在 dsh 的 cordis.patch.yml（本插件那一行的 config）；这里的改动只覆盖本机。
       </p>
     </div>}
 
-    {fromCredentials.length > 0 && <p style={{ ...S.hint, marginTop: 8 }}>
-      以下项当前来自 DSH 凭据域（本机 config 未设置）：{fromCredentials.join("、")}
+    {fromPatch.length > 0 && <p style={{ ...S.hint, marginTop: 8 }}>
+      以下项当前来自 cordis.patch.yml（本机未覆盖）：{fromPatch.join("、")}
     </p>}
 
     <div style={S.footer}>

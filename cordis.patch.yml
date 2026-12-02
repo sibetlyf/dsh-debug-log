@@ -1,6 +1,21 @@
 # dsh-debug-log bundle patch layer。
-# 装载后自动挂上「反馈问题」按钮、设置卡片与「调试工作台」；所有 config 都有默认值，
-# 不配置也能运行（缺项只提示，不上传）。
+#
+# 装载后自动挂上「反馈问题」按钮、设置卡片与「调试工作台」。
+# 默认配置写在下面这一行的 config 里（示例见注释）：分发时把 debugProvider / debugRepo /
+# debugBranch / debugPathPrefix / debugToken 填上，用户端就零配置可用。
+# 用户在工作台/设置卡片里改的值存本机 $DSH_HOME/debug-log/config.json，优先级更高。
 - insert:
     - id: debug-log
       name: dsh-debug-log
+      config:
+        # gitee | github | none（none = 只存本地）
+        debugProvider: none
+        # 下面是分发时的完整示例，取消注释并改成你的仓库即可：
+        # debugProvider: gitee
+        # debugRepo: your-org/debug-logs
+        # debugBranch: master
+        # debugPathPrefix: debug-log
+        # debugToken: ""
+        # debugUserName: ""
+        debugAiAnalysis: false
+        # debugDir: ""
