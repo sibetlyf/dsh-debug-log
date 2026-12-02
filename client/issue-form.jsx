@@ -115,7 +115,7 @@ function IssueForm({ sessionId, onClose }) {
 
       {done ? <>
         <p style={{ ...HINT, marginBottom: 12 }}>
-          {done.issue?.url ? "已提交，可在打开的 issue 里继续讨论。" : "已记录到本地（未配置日志仓库或上传失败）。"}
+          {done.issue?.url ? "已提交，可在打开的 issue 里继续讨论。" : `已记录到本地：${done.message ?? "未配置日志仓库或上传失败"}`}
         </p>
         <div style={{ display: "flex", gap: 8 }}>
           {done.issue?.url && <a style={{ ...BTN_PRIMARY, textDecoration: "none" }} href={done.issue.url} target="_blank" rel="noreferrer">打开 issue</a>}
