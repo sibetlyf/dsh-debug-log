@@ -22,6 +22,16 @@ export function saveConfig(patch, signal) {
   }).then(jsonOf);
 }
 
+export function uploadSessionLog(sessionId, signal) {
+  // 兼容旧路由名（宿主里由 registerDebugUpload 提供）
+  return hostFetch("api/ppt-debug-upload", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ sessionId }),
+    signal,
+  }).then(jsonOf);
+}
+
 export function takeScreen(sessionId, options = {}, signal) {
   return hostFetch("api/debug-log-shot", {
     method: "POST",

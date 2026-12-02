@@ -1,6 +1,6 @@
 {
   "name": "@cmjt/dsh-debug-log",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "DeepSeek Harness 会话调试日志与问题反馈插件：一键把会话、调用链、截图打成 issue 推到 Git 仓库，并提供独立工作台用于配置、报告与 debug 摘要。",
   "type": "module",
   "main": "./lib/index.mjs",
