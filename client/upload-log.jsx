@@ -23,7 +23,8 @@ export function UploadLogButton({ sessionId }) {
       const state = data?.cloud?.state;
       if (state === "uploaded") {
         setOk(true);
-        setNote("已上传");
+        const count = data?.artifacts?.count;
+        setNote(count ? `已上传（含 ${count} 个制品）` : "已上传");
       } else if (state === "local-only") {
         setOk(false);
         setNote(`已存本地（${data?.cloud?.message ?? "未配置仓库"}）`);
