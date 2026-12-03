@@ -8,7 +8,6 @@
 import { apply as applyIssue, IssueButton } from "./issue-form.jsx";
 import { DebugConfigEntry } from "./config-entry.jsx";
 import { JobsIndicator } from "./jobs-indicator.jsx";
-import { UploadLogButton } from "./upload-log.jsx";
 import { DebugWorkbench } from "./workbench.jsx";
 
 export const inject = ["slots"];
@@ -19,15 +18,6 @@ export function apply(ctx) {
   };
 
   safe("反馈按钮", () => applyIssue(ctx));
-
-  safe("上传日志按钮", () => {
-    ctx.effect(() => ctx.slots.inject("conversation.session.header.utilities", () => ctx.slots.register({
-      name: "conversation.session.header.utilities",
-      id: "dsh-debug-log/upload",
-      order: 11,
-      inject: (sessionId) => ({ sessionId }),
-    }, UploadLogButton)), "debug-log: upload button");
-  });
 
   safe("后台任务进度环", () => {
     ctx.effect(() => ctx.slots.inject("conversation.session.header.utilities", () => ctx.slots.register({

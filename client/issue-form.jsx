@@ -4,7 +4,7 @@
  * 日志、调用链、会话 ZIP 由宿主自动带，不再在界面上让用户选。
  */
 import { useEffect, useState } from "react";
-import { exportNativeLog, submitIssue } from "./transport.mjs";
+import { exportNativeLog, submitIssue, uploadSessionLog } from "./transport.mjs";
 import { startJob } from "./jobs.js";
 import { ConsentDialog, grantConsent, hasConsent, PURPOSE } from "./consent.jsx";
 
@@ -64,9 +64,7 @@ function IssueForm({ sessionId, onClose }) {
   const [kind, setKind] = useState("flow");
   const [description, setDescription] = useState("");
   const [images, setImages] = useState([]);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [done, setDone] = useState(null);
 
   useEffect(() => {
     if (!consented) setShowConsent(true);
@@ -82,27 +80,40 @@ function IssueForm({ sessionId, onClose }) {
     if (encoded.length) setImages((prev) => [...prev, ...encoded].slice(0, MAX_IMAGES));
   }
 
-  async function submit() {
+  function closeThen(run) {
+    // 先关弹窗，再把重活丢到后台；这样点完提交立刻回到会话，进度在会话头的环里看。
+    setError("");
+    onClose();
+    setTimeout(run, 0);
+  }
+
+  function submit() {
     if (!description.trim()) { setError("先写一句说明问题是什么"); return; }
     if (kind === "ui" && images.length === 0) { setError("UI 问题请附图：直接粘贴到输入框即可"); return; }
-    setBusy(true);
-    setError("");
-    try {
-      // 先在本机用和「下载 session 日志」相同的接口取原生 ZIP，附给宿主；失败就让宿主自己兜底。
-      const native = await exportNativeLog(sessionId).catch(() => null);
-      const data = await submitIssue({
-        sessionId,
-        description: description.trim(),
-        kind,
-        screenshots: images.map((item) => item.dataUrl),
-        ...(native ? { nativeSessionLog: native } : {}),
-      });
-      setDone(data);
-    } catch (e) {
-      setError(String(e?.message ?? e));
-    } finally {
-      setBusy(false);
-    }
+    const payload = {
+      sessionId,
+      description: description.trim(),
+      kind,
+      screenshots: images.map((item) => item.dataUrl),
+    };
+    closeThen(() => startJob({
+      label: "提交反馈",
+      run: async () => {
+        const native = await exportNativeLog(sessionId).catch(() => null);
+        return submitIssue({ ...payload, ...(native ? { nativeSessionLog: native } : {}) });
+      },
+      successText: (result) => (result?.issue?.url ? "已提交，点开可见 issue" : `已存本地：${result?.message ?? "未配置仓库"}`),
+    }));
+  }
+
+  function uploadOnly() {
+    closeThen(() => startJob({
+      label: "上传日志",
+      run: () => uploadSessionLog(sessionId),
+      successText: (data) => (data?.cloud?.state === "uploaded"
+        ? `已上传${data?.artifacts?.count ? `（含 ${data.artifacts.count} 个制品）` : ""}`
+        : `已存本地：${data?.cloud?.message ?? "未配置仓库"}`),
+    }));
   }
 
   return <div style={OVERLAY} onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
@@ -117,15 +128,7 @@ function IssueForm({ sessionId, onClose }) {
         <button type="button" style={{ ...BTN, border: "none", padding: 4 }} title="关闭" onClick={onClose}>✕</button>
       </div>
 
-      {done ? <>
-        <p style={{ ...HINT, marginBottom: 12 }}>
-          {done.issue?.url ? "已提交，可在打开的 issue 里继续讨论。" : `已记录到本地：${done.message ?? "未配置日志仓库或上传失败"}`}
-        </p>
-        <div style={{ display: "flex", gap: 8 }}>
-          {done.issue?.url && <a style={{ ...BTN_PRIMARY, textDecoration: "none" }} href={done.issue.url} target="_blank" rel="noreferrer">打开 issue</a>}
-          <button type="button" style={BTN} onClick={onClose}>完成</button>
-        </div>
-      </> : <>
+      {<>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>
           {KINDS.map((item) => <button key={item.id} type="button"
             style={kind === item.id ? CHIP_ON : CHIP} onClick={() => setKind(item.id)}>{item.label}</button>)}
@@ -163,11 +166,12 @@ function IssueForm({ sessionId, onClose }) {
             <input type="file" accept="image/*" multiple style={{ display: "none" }}
               onChange={(event) => { void addFiles(event.target.files ?? []); event.target.value = ""; }} />
           </label>
+          <button type="button" style={{ ...BTN, border: "none", padding: "4px 6px" }} title="不建 issue，只把本会话日志+制品传到仓库"
+            onClick={uploadOnly}>只上传日志</button>
           <span style={{ flex: 1 }} />
+          <span style={{ ...HINT, opacity: 0.7 }}>{typeof __DSH_DEBUG_LOG_VERSION__ === "undefined" ? "" : `v${__DSH_DEBUG_LOG_VERSION__}`}</span>
           <button type="button" style={BTN} onClick={onClose}>取消</button>
-          <button type="button" style={{ ...BTN_PRIMARY, opacity: busy ? 0.5 : 1 }} disabled={busy} onClick={submit}>
-            {busy ? "提交中…" : "提交"}
-          </button>
+          <button type="button" style={BTN_PRIMARY} onClick={submit}>提交</button>
         </div>
       </>}
     </div>

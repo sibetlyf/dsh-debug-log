@@ -16,6 +16,7 @@ const result = await build({
   packages: "external",
   alias: { diff: fileURLToPath(import.meta.resolve("diff")) },
   jsx: "automatic",
+  define: { __DSH_DEBUG_LOG_VERSION__: JSON.stringify(pkg.version) },
   loader: { ".css": "text" },
   legalComments: "none",
 });
