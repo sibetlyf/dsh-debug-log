@@ -5,6 +5,7 @@
  */
 import { useEffect, useState } from "react";
 import { exportNativeLog, submitIssue } from "./transport.mjs";
+import { startJob } from "./jobs.js";
 import { ConsentDialog, grantConsent, hasConsent, PURPOSE } from "./consent.jsx";
 
 const KINDS = [

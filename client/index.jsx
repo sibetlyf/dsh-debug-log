@@ -7,6 +7,7 @@
  */
 import { apply as applyIssue, IssueButton } from "./issue-form.jsx";
 import { DebugConfigEntry } from "./config-entry.jsx";
+import { JobsIndicator } from "./jobs-indicator.jsx";
 import { UploadLogButton } from "./upload-log.jsx";
 import { DebugWorkbench } from "./workbench.jsx";
 
@@ -26,6 +27,14 @@ export function apply(ctx) {
       order: 11,
       inject: (sessionId) => ({ sessionId }),
     }, UploadLogButton)), "debug-log: upload button");
+  });
+
+  safe("后台任务进度环", () => {
+    ctx.effect(() => ctx.slots.inject("conversation.session.header.utilities", () => ctx.slots.register({
+      name: "conversation.session.header.utilities",
+      id: "dsh-debug-log/jobs",
+      order: 13,
+    }, JobsIndicator)), "debug-log: jobs indicator");
   });
 
   safe("调试工作台", () => {
